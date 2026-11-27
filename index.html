@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Línea Justa · Análisis deportivo</title>
-<meta name="theme-color" content="#08111F">
+<meta name="theme-color" content="#0E1A2B">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/svg+xml" href="icon.svg"><meta name="apple-mobile-web-app-title" content="Línea Justa">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700;800&display=swap">
@@ -169,18 +169,34 @@ const ymd=d=>d.toISOString().slice(0,10).replace(/-/g,""),num=x=>Number(String(x
 const nrm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\b(fc|cf|club|de|the|afc|sc)\b/g,"").replace(/[^a-z0-9]/g,"");
 const probs=o=>{const t=o.map(x=>1/x),s=t.reduce((a,b)=>a+b);return t.map(x=>x/s*100)};
 const fmt=t=>t.toLocaleString("es-CO",{weekday:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
-async function load(code){if(dead.has(code))return null;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),9000);
-try{const d=Date.now(),r=await fetch(`${API}${code}/scoreboard?limit=100&dates=${ymd(new Date(d-864e5))}-${ymd(new Date(d+2*864e5))}`,{signal:ac.signal});
-if(r.status==404){dead.add(code);return null}if(!r.ok)throw 0;
-return((await r.json()).events||[]).map(e=>{const c=e.competitions&&e.competitions[0];if(!c)return null;const h=c.competitors.find(x=>x.homeAway=="home"),w=c.competitors.find(x=>x.homeAway=="away");if(!h||!w)return null;const od=(c.odds||[])[0],bk=[],ty=e.status.type;
-if(od&&od.homeTeamOdds&&od.awayTeamOdds&&od.drawOdds){const q=[od.homeTeamOdds.moneyLine,od.drawOdds.moneyLine,od.awayTeamOdds.moneyLine].map(num);if(q.every(Number.isFinite))bk.push({n:(od.provider&&od.provider.name)||"ESPN",o:q.map(dec)})}
-return{lg:LG[code],h:h.team.displayName,a:w.team.displayName,hs:h.score,as:w.score,st:ty.state=="post"&&ty.completed===false?"pp":ty.state,det:ty.shortDetail,t:new Date(e.date),bk}}).filter(Boolean)}finally{clearTimeout(tm)}}
-function enrich(){M.forEach(m=>{const o=O.find(x=>{const a=nrm(x.home),b=nrm(x.away),h=nrm(m.h),w=nrm(m.a);return(a.includes(h)||h.includes(a))&&(b.includes(w)||w.includes(b))});
-if(o)m.bk=[...m.bk,...(o.books||[]).filter(b=>b&&b.o&&b.o.length==3&&b.o.every(x=>x>1))];if(!m.bk.length)return;const P=m.bk.map(b=>probs(b.o));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function jget(url,ms){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);try{return await fetch(url,{signal:ac.signal})}finally{clearTimeout(t)}}
+async function pool(items,fn,n){const out=new Array(items.length);let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<items.length){const k=i++;try{out[k]={status:"fulfilled",value:await fn(items[k])}}catch(e){out[k]={status:"rejected",reason:e}}}}));return out}
+function ml(od){/* cuotas americanas -> decimales; tolera los dos formatos de ESPN */
+const g=(o,k)=>o&&o[k]&&o[k].moneyLine!=null?o[k].moneyLine:null;let q=[g(od,"homeTeamOdds"),g(od,"drawOdds"),g(od,"awayTeamOdds")].map(x=>x==null?NaN:num(x));
+if(!q.every(Number.isFinite)&&od.moneyline){const f=k=>{const z=od.moneyline[k];const y=z&&(z.close||z.open);return y&&y.odds!=null?num(y.odds):NaN};q=[f("home"),f("draw"),f("away")]}
+return q.every(x=>Number.isFinite(x)&&x!==0)?q.map(dec):null}
+function parse(j,code){return((j&&j.events)||[]).map(e=>{try{const c=e.competitions&&e.competitions[0];if(!c)return null;const h=c.competitors.find(x=>x.homeAway=="home"),w=c.competitors.find(x=>x.homeAway=="away");if(!h||!w)return null;
+const ty=(e.status&&e.status.type)||{},bk=[],od=(c.odds||[])[0],q=od&&ml(od);if(q&&q.every(x=>x>1))bk.push({n:(od.provider&&od.provider.name)||"ESPN",o:q});
+const t=new Date(e.date);if(isNaN(t))return null;
+return{lg:LG[code],h:h.team.displayName,a:w.team.displayName,hs:h.score,as:w.score,st:ty.state=="post"&&ty.completed===false?"pp":(ty.state||"pre"),det:ty.shortDetail||"",t,bk}}catch(x){return null}}).filter(Boolean)}
+async function load(code){if(dead.has(code))return null;const d=Date.now(),rng=`${ymd(new Date(d-864e5))}-${ymd(new Date(d+2*864e5))}`;
+/* 1.º con rango de fechas; si ESPN lo rechaza, 2.º marcador de hoy sin parámetros */
+const urls=[`${API}${code}/scoreboard?limit=100&dates=${rng}`,`${API}${code}/scoreboard`];let r=null,err=null;
+for(const u of urls){r=null;try{r=await jget(u,12000);err=null}catch(e){err=e;await sleep(300);try{r=await jget(u,12000);err=null}catch(e2){err=e2}}
+if(!r)break;/* error de red: no tiene sentido probar otra URL */
+if(r.status==404){dead.add(code);return null}if(r.ok)break}
+if(!r||!r.ok)throw err||new Error("HTTP "+(r&&r.status));
+return parse(await r.json(),code)}
+/* cuotas del servidor: se valida la forma; un archivo raro NUNCA rompe la pantalla */
+function normOdds(j){const ev=j&&Array.isArray(j.events)?j.events:[];return ev.map(x=>{if(!x)return null;const home=x.home||x.home_team,away=x.away||x.away_team;if(typeof home!="string"||typeof away!="string")return null;
+const books=(Array.isArray(x.books)?x.books:[]).map(b=>{const o=b&&Array.isArray(b.o)?b.o.map(Number):[];return o.length==3&&o.every(v=>v>1)?{n:String(b.n||b.title||b.key||"Casa"),o}:null}).filter(Boolean);return{home,away,books}}).filter(Boolean)}
+function enrich(){M.forEach(m=>{const o=O.find(x=>{const a=nrm(x.home),b=nrm(x.away),h=nrm(m.h),w=nrm(m.a);return a&&b&&h&&w&&(a.includes(h)||h.includes(a))&&(b.includes(w)||w.includes(b))});
+if(o)m.bk=[...m.bk,...o.books];if(!m.bk.length)return;const P=m.bk.map(b=>probs(b.o));
 m.p=[0,1,2].map(i=>+(P.reduce((s,x)=>s+x[i],0)/P.length).toFixed(1));m.best=[0,1,2].map(i=>Math.max(...m.bk.map(b=>b.o[i])));
 const ev=[0,1,2].map(i=>m.p[i]/100*m.best[i]-1),i=ev.indexOf(Math.max(...ev));m.v={i,ev:ev[i]}})}
 function card(m,i){const sc=m.st!="pre"?`<span class="sc">${m.hs} – ${m.as}</span>`:`<span class="vs">vs</span>`,
-st=m.st=="in"?`<span class="live" style="color:var(--turf)"><i style="background:var(--turf)"></i>${m.det}</span>`:`<span>${m.st=="post"?"Final":fmt(m.t)}</span>`,
+st=m.st=="pp"?`<span>Aplazado</span>`:m.st=="in"?`<span class="live" style="color:var(--turf)"><i style="background:var(--turf)"></i>${m.det}</span>`:`<span>${m.st=="post"?"Final":fmt(m.t)}</span>`,
 p=m.p?bar(...m.p)+`<div class="pr"><span>${m.p[0]}%</span><span>Empate ${m.p[1]}%</span><span>${m.p[2]}%</span></div>`:`<p class="note" style="margin:8px 0 0">Sin cuotas todavía.</p>`,
 v=m.v&&m.st!="post"?`<span class="pill ${m.v.ev>.03?"hi":""}">${m.v.ev>.03?"Mayor valor: "+["Local","Empate","Visitante"][m.v.i]+" +"+(m.v.ev*100).toFixed(1)+"%":"Sin ventaja clara"}</span>`:"",
 b=m.best?`<div class="pr"><span>Mejor cuota</span><span>${["L","E","V"].map((x,j)=>x+" "+m.best[j].toFixed(2)).join(" · ")}</span></div>`:"";
@@ -191,7 +207,7 @@ function paint(){const sl=$("lg").scrollLeft,pk=($("cm").selectedOptions[0]||{da
 $("lg").innerHTML=ls.map(k=>`<button class="chip" aria-pressed="${k==cur}" data-l="${k}">${k}</button>`).join("");$("lg").querySelectorAll("button").forEach(b=>b.onclick=()=>{cur=b.dataset.l;paint()});$("lg").scrollLeft=sl;
 const f=M.filter(m=>cur=="Todas"||m.lg==cur),L=(a,t)=>a.length?a.map(card).join(""):`<p class="note">${t}</p>`;
 $("lv").innerHTML=f.filter(m=>m.st=="in").map(card).join("");
-$("next").innerHTML=L(f.filter(m=>m.st=="pre").sort((a,b)=>a.t-b.t),"No hay partidos próximos en esta liga.");
+$("next").innerHTML=L(f.filter(m=>m.st=="pre"||m.st=="pp").sort((a,b)=>a.t-b.t),"No hay partidos próximos en esta liga.");
 $("last").innerHTML=L(f.filter(m=>m.st=="post").sort((a,b)=>b.t-a.t).slice(0,20),"Sin resultados recientes.");
 document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>openM(M[+b.dataset.i]));hero();
 const up=M.filter(m=>m.st=="pre"&&m.p);$("cm").innerHTML=up.map(m=>{const k=m.h+"|"+m.a;return`<option value="${M.indexOf(m)}" data-k="${k.replace(/"/g,"&quot;")}"${k==pk?" selected":""}>${m.h} vs ${m.a}</option>`}).join("");cmp()}
@@ -203,19 +219,31 @@ const h=o.map((q,i)=>{if(!(q>1))return"";const e=m.p[i]/100*q-1;return`<div clas
 const cop=new Intl.NumberFormat("es-CO",{style:"currency",currency:"COP",maximumFractionDigits:0});
 function bk(){const b=parseFloat($("bk").value)||0;$("b2").textContent=cop.format(b*.02);$("b5").textContent=cop.format(b*.05)}$("bk").oninput=bk;
 /* avisos */
-$("test").onclick=async()=>{const t=$("tm");if(!("Notification"in window)){t.textContent="Este navegador no admite notificaciones.";return}
+$("test").onclick=async()=>{const t=$("tm");try{if(!("Notification"in window)){t.textContent="Este navegador no admite notificaciones.";return}
 const p=await Notification.requestPermission();if(p!="granted"){t.textContent="Permiso denegado. Actívalo en los ajustes del navegador.";return}
-new Notification("Final · Atlético 1–2 Barcelona",{body:"La Liga · aviso de prueba",icon:"icon-192.png"});t.textContent="Aviso enviado."};
+const o={body:"La Liga · aviso de prueba",icon:"icon-192.png",badge:"icon-192.png",tag:"prueba"};
+if("serviceWorker"in navigator){const reg=await navigator.serviceWorker.ready;await reg.showNotification("Final · Atlético 1–2 Barcelona",o)}else new Notification("Final · Atlético 1–2 Barcelona",o);t.textContent="Aviso enviado."}catch(e){t.textContent="No se pudo enviar: "+(e.message||e)}};
 /* navegación */
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===b));document.querySelectorAll(".v").forEach(v=>v.hidden=v.id!="v"+b.dataset.t);scrollTo(0,0)});
+function build(){M=Object.values(C).flat().map(m=>({...m,t:new Date(m.t),bk:[...m.bk],p:null,best:null,v:null}));enrich();paint()}
+function snap(){try{localStorage.setItem("lj-snap",JSON.stringify({at:Date.now(),C}))}catch(e){}}
+function fromSnap(){try{const z=JSON.parse(localStorage.getItem("lj-snap")||"null");if(z&&z.C&&!M.length){Object.assign(C,z.C);build();return z.at}}catch(e){}return 0}
+const hm=t=>new Date(t).toLocaleTimeString("es-CO",{hour:"2-digit",minute:"2-digit"});
+function fail(kind,bad,why){$("sd").className="dot w";let at=0;if(!M.length)try{at=fromSnap()}catch(e){}
+if(!navigator.onLine){$("s1").textContent="Sin internet";$("s2").textContent="Reintentando automáticamente…"}
+else if(kind=="espn"){$("s1").textContent="ESPN no respondió";$("s2").textContent=`${bad} ligas con error (${why}). Reintentando automáticamente…`}
+else{$("s1").textContent="Error al mostrar los datos";$("s2").textContent=why}
+if(at)$("s2").textContent+=` · Datos guardados de las ${hm(at)}`}
 async function go(force){const n=Date.now();if(busy||(!force&&n-last<10000))return;busy=1;last=n;
-try{const codes=Object.keys(LG),r=await Promise.allSettled(codes.map(load));let ok=0;r.forEach((x,i)=>{if(x.status=="fulfilled"){ok++;if(x.value)C[codes[i]]=x.value;else delete C[codes[i]]}});if(!ok)throw 0;
-M=Object.values(C).flat().map(m=>({...m,bk:[...m.bk],p:null,best:null,v:null}));
-try{const q=await fetch("data/odds.json?"+Math.floor(Date.now()/6e5),{cache:"no-store"});if(q.ok){const j=await q.json();O=j.events||[];OU=j.updated||""}}catch(e){}
-enrich();paint();const bs=new Set(M.flatMap(m=>m.bk.map(b=>b.n))).size,ou=OU?new Date(OU).toLocaleString("es-CO",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
-$("sd").className="dot";$("s1").textContent="Actualizado · "+new Date().toLocaleTimeString("es-CO",{hour:"2-digit",minute:"2-digit"});
-$("s2").textContent=`${M.length} partidos · ${new Set(M.map(m=>m.lg)).size} ligas · ${bs} casas · `+(ou?`cuotas del servidor: ${ou}`:"sin cuotas diarias del servidor")}
-catch(e){$("sd").className="dot w";$("s1").textContent="Sin conexión con la fuente";$("s2").textContent="Reintentando automáticamente…"}finally{busy=0}}
+try{const codes=Object.keys(LG),r=await pool(codes,load,6);let ok=0,bad=0,why="";
+r.forEach((x,i)=>{if(x.status=="fulfilled"){ok++;if(x.value)C[codes[i]]=x.value;else delete C[codes[i]]}else{bad++;why=String((x.reason&&x.reason.message)||x.reason||"sin detalle")}});
+if(!ok){fail("espn",bad,why);return}
+try{const q=await fetch("data/odds.json?"+Math.floor(Date.now()/6e5),{cache:"no-store"});if(q.ok){const j=await q.json();O=normOdds(j);OU=(j&&j.updated)||""}}catch(e){O=[];OU=""}
+try{build()}catch(e){fail("ui",0,"Fallo interno: "+(e&&e.message||e));return}
+snap();const bs=new Set(M.flatMap(m=>m.bk.map(b=>b.n))).size,ou=OU&&!isNaN(new Date(OU))?new Date(OU).toLocaleString("es-CO",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
+$("sd").className="dot";$("s1").textContent="Actualizado · "+hm(Date.now());
+$("s2").textContent=`${M.length} partidos · ${new Set(M.map(m=>m.lg)).size} ligas · ${bs} casas · `+(ou?`cuotas del servidor: ${ou}`:"sin cuotas diarias del servidor")+(bad?` · ${bad} ligas sin respuesta`:"")}
+catch(e){fail("ui",0,"Fallo interno: "+(e&&e.message||e))}finally{busy=0}}
 setInterval(()=>{if(!document.hidden&&Date.now()-last>=(M.some(m=>m.st=="in")?30000:90000))go(true)},10000);
 ["visibilitychange","online","focus"].forEach(v=>addEventListener(v,()=>{if(!document.hidden)go()}));
 go(true);bk();

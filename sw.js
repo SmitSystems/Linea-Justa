@@ -1,4 +1,4 @@
-const C="linea-justa-v5",F=["./","index.html","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png"];
+const C="linea-justa-v6",F=["./","index.html","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png"];
 try{importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js","https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
 firebase.initializeApp({apiKey:"AIzaSyC-YfADYR0k0l7xMDjHJGHnwOvB6CrZhg8",authDomain:"linea-justa-53ce9.firebaseapp.com",projectId:"linea-justa-53ce9",storageBucket:"linea-justa-53ce9.firebasestorage.app",messagingSenderId:"233050529312",appId:"1:233050529312:web:f9483bb03470dbcbada645"});
 firebase.messaging().onBackgroundMessage(p=>{const d=p.data||{};return self.registration.showNotification(d.title||"Línea Justa",{body:d.body||"",icon:"icon-192.png",badge:"icon-192.png",tag:d.tag})})}catch(e){}

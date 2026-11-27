@@ -1,4 +1,4 @@
-# Línea Justa v5
+# Línea Justa v5.1
 
 App de análisis deportivo (instalable). Muestra partidos, probabilidades, resultados y cuotas de muchas casas. **No es una casa de apuestas** y no garantiza aciertos.
 
@@ -31,14 +31,15 @@ App de análisis deportivo (instalable). Muestra partidos, probabilidades, resul
 - En GitHub > Actions, **datos** debe verse con una ejecución diaria a las 5:05 a. m. y un commit «cuotas del día».
 - Si un proceso falla, el registro dice por qué en español (por ejemplo, «Falta el secreto ODDS_API_KEY»).
 
-## Qué se corrigió en esta versión
-- **Cuotas diarias:** faltaban en lo subido `.github`, `scripts` y `data`, por eso nada corría a primera hora. Se incluyen completos.
-- **Límite de la API gratuita:** la versión anterior pedía 3 regiones, lo que cuesta 3 créditos por liga y agotaba el plan de 500 al mes. Ahora usa la región `eu` y un tope de 16 créditos al día (`ODDS_REGIONS` y `ODDS_CREDITS_PER_DAY` lo ajustan). Si se acaban, el archivo anterior se conserva.
-- **Ligas:** de 21 a 38 competiciones, nacionales (ligas y copas de España, Inglaterra, Italia, Alemania, Francia, Colombia…) e internacionales (Champions, Europa, Conference, Libertadores, Sudamericana, Concacaf, Mundial, Eliminatorias, Copa América, Eurocopa, Nations League, Copa Oro, amistosos). Las que ESPN no reconozca se omiten solas.
-- **Actualización automática:** sin botón. Se refresca cada 30 s con partidos en vivo y cada 90 s sin ellos, al abrir y al volver a la app, sin peticiones duplicadas.
-- **Service worker:** antes, un solo archivo faltante impedía instalarlo y los avisos se quedaban en «Activando…». Ahora la instalación no se rompe, se actualiza sola y las cuotas del día nunca salen de un caché viejo.
-- **Avisos:** el token del dispositivo se renueva solo, hay mensaje claro si la app aún se está instalando, y los partidos aplazados ya no aparecen como «Final».
-- **Pantalla:** al refrescar ya no se pierde el scroll de ligas ni el partido elegido en Cuotas; las cuotas por casa no se duplican; el marcador no se parte en dos líneas.
+## Qué se corrigió en v5.1
+- **Error «Sin conexión con la fuente» con listas vacías:** todo el proceso de carga estaba dentro de un solo `try`. Cualquier fallo (ESPN, o un `data/odds.json` con forma inesperada, o un error al dibujar) mostraba el mismo mensaje falso y dejaba la pantalla vacía. Ahora cada etapa está aislada: las cuotas del servidor se validan y, si fallan, los partidos se muestran igual.
+- **Mensajes reales:** la línea de estado dice qué pasó («ESPN no respondió · 38 ligas con error (motivo)», «Sin internet», «Error al mostrar los datos»).
+- **ESPN más tolerante:** máximo 6 peticiones a la vez (antes 38 juntas con un límite de 9 s), un reintento, y si rechaza el rango de fechas se pide el marcador de hoy sin parámetros. Acepta los dos formatos de cuotas de ESPN.
+- **Datos guardados:** si no hay conexión al abrir, se muestran los últimos datos con su hora.
+- **Faltaban archivos:** se incluyen `.github/workflows/datos.yml`, `.github/workflows/avisos.yml`, `scripts/fetch-odds.mjs`, `scripts/avisos.mjs`, `data/odds.json` y `.nojekyll` (con el punto).
+- **Aviso de prueba:** ahora usa el service worker (en Android `new Notification` falla).
+- **Aplazados:** aparecen como «Aplazado» en próximos partidos.
+- **Caché:** el service worker sube a v6 para que todos reciban la versión nueva.
 
 ## Límites
 - GitHub puede retrasar los procesos programados y los pausa tras 60 días sin actividad en el repositorio.
