@@ -25,3 +25,10 @@ Diseños propios con los colores de cada club, no los oficiales.
 
 ## Juego responsable
 Solo mayores de 18. Apuesta únicamente dinero que puedas perder.
+
+## Actualización automática (v4)
+- La app se actualiza sola: al abrirla, cada 45 s mientras está visible y al volver a ella. No hay botón de actualizar.
+- Ligas (ESPN): LaLiga, Premier, Serie A, Bundesliga, Ligue 1, Liga BetPlay, Argentina, Brasil, México, MLS, Portugal, Países Bajos, segundas divisiones, Champions, Europa League, Libertadores y Sudamericana. Edita `LG` en `index.html` para añadir más.
+- `.github/workflows/datos.yml` corre todos los días a las 5:05 a. m. (Colombia) y guarda `data/odds.json` con cuotas de muchas casas.
+  Requiere el secreto `ODDS_API_KEY` (gratis en the-odds-api.com, 500 consultas/mes; con 13 ligas diarias alcanza). Sin él, la app usa solo las cuotas que ESPN incluya.
+- "Mayor valor" = mejor cuota disponible frente al promedio de las casas sin margen. Es una ventaja estimada, no un acierto asegurado. "Todas las casas del mundo" no existe en ninguna API; cubre las que ofrece The Odds API (regiones UE, Reino Unido y EE. UU.).

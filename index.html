@@ -108,13 +108,13 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-conte
 <div><h1>Línea Justa</h1><p>Probabilidades claras, con fuente y hora.</p></div></header>
 
 <section class="v" id="v1">
-<div class="hero" id="hero"></div>
-<div class="stamp"><span class="dot" id="sd"></span><div><b id="s1">Datos del 13 nov 2026</b><small id="s2">SportRadar · foto verificada</small></div><button class="ref" id="rv">Actualizar</button></div>
+<div class="hero" id="hero" hidden></div>
+<div class="stamp"><span class="dot" id="sd"></span><div><b id="s1">Cargando…</b><small id="s2">Conectando con las fuentes</small></div></div>
 <div id="lv"></div>
 <div class="chips" id="lg"></div>
-<h2>Próxima jornada</h2><div id="next"></div>
-<h2>Última jornada</h2><div class="res" id="last"></div>
-<p class="note">Las probabilidades son estimaciones del proveedor, no certezas. Los escudos son diseños propios, no los oficiales.</p>
+<h2>Próximos partidos</h2><div id="next"></div>
+<h2>Resultados recientes</h2><div id="last"></div>
+<p class="note">Las probabilidades salen de las cuotas de las casas y no son certezas; ningún análisis garantiza acertar. Los escudos son diseños propios, no los oficiales.</p>
 </section>
 
 <section class="v" id="v2" hidden>
@@ -159,38 +159,44 @@ function kit(n){if(K[n])return K[n];let h=0;for(const c of n)h=(h*31+c.charCodeA
 let ci=0;
 function crest(n){const k=kit(n),id="c"+ci++;const p="M50 4L90 16V52C90 76 72 92 50 100 28 92 10 76 10 52V16Z";
 return`<svg class="crest" viewBox="0 0 100 104" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" x2="1"><stop offset=".5" stop-color="${k[1]}"/><stop offset=".5" stop-color="${k[2]}"/></linearGradient><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><path d="${p}" fill="url(#${id})" stroke="#0B1626" stroke-width="4"/><path d="M50 12L82 21V52C82 71 68 84 50 91 32 84 18 71 18 52V21Z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/><path d="${p}" fill="url(#${id}s)"/><text x="50" y="62" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="30" fill="#fff" stroke="#0B1626" stroke-width="5" paint-order="stroke">${k[0]}</text></svg>`}
-const D={"La Liga":{n:[["Athletic","Espanyol",65.5,20.5,14,"Vie 20 · 3:00 PM"],["Sevilla","Betis",30.7,26.6,42.7,"Sáb 21 · 12:30 PM"],["Real Madrid","Celta",81.2,12,6.8,"Sáb 21 · 3:00 PM"],["Barcelona","Villarreal",78.9,11.9,9.2,"Dom 22 · 8:00 AM"],["Getafe","Atlético",16.6,23.9,59.5,"Dom 22 · 3:00 PM"]],l:[["Valencia",0,3,"Real Madrid"],["Atlético",1,2,"Barcelona"],["Villarreal",2,0,"Getafe"],["R. Sociedad",1,0,"Rayo"],["Elche",0,2,"Betis"]]},
-"Premier League":{n:[["Man City","Fulham",69.1,17.7,13.2,"Sáb 21 · 7:30 AM"],["Chelsea","Leeds",50.9,25.2,23.9,"Sáb 21 · 10:00 AM"],["Newcastle","Arsenal",17.2,22.1,60.7,"Sáb 21 · 12:30 PM"],["Liverpool","Man United",55,22.7,22.3,"Dom 22 · 11:30 AM"],["Hull","Brighton",15.8,20.6,63.6,"Dom 22 · 9:00 AM"]],l:[["Man United",4,4,"Aston Villa"],["Nottingham F.",3,1,"Man City"],["C. Palace",1,3,"Liverpool"],["Sunderland",1,0,"Chelsea"],["Leeds",1,0,"Tottenham"]]}};
-const S={"Atlético|Barcelona":{p:[48,52],s:[["Tiros totales",7,15],["Tiros al arco",3,5],["Córners",4,2],["Faltas",14,14],["Tarjetas amarillas",3,1],["Fueras de lugar",5,1]],e:[[10,"⚽","h","1–0"],[43,"🟨","h"],[45,"⚽","a","1–1"],[66,"⚽","a","1–2"],[74,"🟨","a"],[87,"🟨","h"],[88,"🟨","h"]]},
-"Man United|Aston Villa":{p:[54,46],s:[["Tiros totales",25,8],["Tiros al arco",9,6],["Córners",8,1],["Faltas",17,8],["Tarjetas amarillas",1,1],["Fueras de lugar",3,0]],e:[[1,"⚽","a","0–1"],[4,"⚽","a","0–2"],[16,"⚽","h","1–2"],[44,"⚽","h","2–2"],[48,"⚽","a","2–3"],[53,"⚽","a","2–4"],[57,"🟨","h"],[90,"⚽","h","3–4"],[90,"⚽","h","4–4"]]}};
-let cur="La Liga";
+const API="https://site.api.espn.com/apis/site/v2/sports/soccer/";
 const bar=(a,b,c)=>`<div class="bar" role="img" aria-label="Local ${a}%, empate ${b}%, visitante ${c}%"><i class="b1" style="width:${a}%"></i><i class="bx" style="width:${b}%"></i><i class="b2" style="width:${c}%"></i></div>`;
 function ring(a,b,c){const r=52,L=2*Math.PI*r,s=(v,o,col)=>`<circle cx="64" cy="64" r="${r}" fill="none" stroke="${col}" stroke-width="12" stroke-dasharray="${Math.max(v/100*L-3,0)} ${L}" stroke-dashoffset="${-o/100*L}" stroke-linecap="round"/>`;
 return`<svg viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="${r}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="12"/>${s(a,0,"#2BD97C")}${s(b,a,"#8696AB")}${s(c,a+b,"#6C9BFF")}</svg>`}
-function hero(){const m=D["Premier League"].n[3],[h,a,p1,px,p2,w]=m;
-$("hero").innerHTML=`<div class="meta"><span class="live"><i></i>Partido destacado</span><span>Premier League · ${w}</span></div>
-<div class="face"><div>${crest(h)}<div class="t">${h}</div></div><div class="ring">${ring(p1,px,p2)}<div class="c"><span class="num">${Math.round(p1)}%</span><small>gana ${h}</small></div></div><div>${crest(a)}<div class="t">${a}</div></div></div>
-<div class="legend"><span><b>${p1}%</b> local</span><span><b>${px}%</b> empate</span><span><b>${p2}%</b> visitante</span></div>
-<button class="cta" id="hb">Ver análisis del partido</button>`;$("hb").onclick=()=>openNext(m)}
-function draw(){
-$("lg").innerHTML=Object.keys(D).map(k=>`<button class="chip" aria-pressed="${k===cur}" data-l="${k}">${k}</button>`).join("");
-$("lg").querySelectorAll("button").forEach(b=>b.onclick=()=>{cur=b.dataset.l;draw()});
-$("next").innerHTML=D[cur].n.map((m,i)=>{const[h,a,p1,px,p2,w]=m,f=p1>=p2?[h,p1]:[a,p2],c=f[1]>=65?"Favorito claro":f[1]>=50?"Ligera ventaja":"Parejo";
-return`<div class="m"><div class="mh"><span>${w}</span><span class="pill ${f[1]>=65?"hi":""}">${c}</span></div><div class="row"><div class="tm">${crest(h)}<span>${h}</span></div><span class="vs">vs</span><div class="tm r">${crest(a)}<span>${a}</span></div></div>${bar(p1,px,p2)}<div class="pr"><span>${p1}%</span><span>Empate ${px}%</span><span>${p2}%</span></div><button class="ghost" data-n="${i}">Ver análisis</button></div>`}).join("");
-$("next").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>openNext(D[cur].n[+b.dataset.n]));
-$("last").innerHTML=D[cur].l.map((r,i)=>`<button class="rr" data-r="${i}"><div class="tm">${crest(r[0])}<span>${r[0]}</span></div><span class="sc">${r[1]} – ${r[2]}</span><div class="tm r">${crest(r[3])}<span>${r[3]}</span></div></button>`).join("");
-$("last").querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>openRes(D[cur].l[+b.dataset.r]));
-$("cm").innerHTML=Object.values(D).flatMap(x=>x.n).map((m,i)=>`<option value="${i}">${m[0]} vs ${m[1]}</option>`).join("")}
 function show(h){$("oi").innerHTML=`<button class="back" id="bk2">← Volver</button>${h}`;$("ov").hidden=false;$("ov").scrollTop=0;$("bk2").focus();$("bk2").onclick=()=>$("ov").hidden=true}
-function openNext(m){const[h,a,p1,px,p2,w]=m;show(`<div class="hero" style="margin-top:12px"><div class="meta"><span>${w}</span></div><div class="face"><div>${crest(h)}<div class="t">${h}</div></div><div class="ring">${ring(p1,px,p2)}<div class="c"><span class="num">${p1}%</span><small>local</small></div></div><div>${crest(a)}<div class="t">${a}</div></div></div><div class="legend"><span><b>${p1}%</b> local</span><span><b>${px}%</b> empate</span><span><b>${p2}%</b> visitante</span></div></div>
-<h2>Qué mirar antes de decidir</h2><div class="card"><ul><li>Alineaciones confirmadas, una hora antes.</li><li>Lesionados y sancionados.</li><li>Cuotas de varias casas: usa la mejor.</li><li>Si el favorito paga muy poco, probablemente no hay ventaja.</li></ul></div><p class="note">Tarjetas, faltas y córners aparecen cuando el partido se juega.</p>`)}
-function openRes(r){const d=S[r[0]+"|"+r[3]];if(!d){show(`<h2>${r[0]} ${r[1]} – ${r[2]} ${r[3]}</h2><p class="note">Estadísticas no disponibles para este partido.</p>`);return}
-const row=([l,x,y])=>{const t=x+y||1;return`<div class="st"><div class="l"><b>${x}</b><span>${l}</span><b>${y}</b></div><div class="bb"><i class="b1" style="flex:${x/t||.001}"></i><i class="b2" style="flex:${y/t||.001}"></i></div></div>`};
-show(`<div class="row" style="margin:16px 0"><div class="tm">${crest(r[0])}<span>${r[0]}</span></div><span class="sc">${r[1]} – ${r[2]}</span><div class="tm r">${crest(r[3])}<span>${r[3]}</span></div></div>${row(["Posesión %",...d.p])}${d.s.map(row).join("")}<h2>Cronología</h2><ul class="tl">${d.e.map(e=>`<li><b>${e[0]}′</b><span>${e[1]} ${e[2]=="h"?r[0]:r[3]}${e[3]?" · "+e[3]:""}</span></li>`).join("")}</ul><p class="note">Fuente: SportRadar, 13 nov 2026.</p>`)}
-/* cuotas */
-function cmp(){const m=Object.values(D).flatMap(x=>x.n)[+$("cm").value],o=[0,1,2].map(i=>parseFloat($("q"+i).value)),nm=["Local","Empate","Visitante"];
-const h=o.map((q,i)=>{if(!(q>1))return"";const e=m[2+i]/100*q-1;return`<div class="o"><span>${nm[i]} · prob. ${m[2+i]}%</span><span class="${e>.05?"pos":"neg"}">${e>.05?"Ventaja":"Sin ventaja"} ${(e*100).toFixed(1)}%</span></div>`}).join("");
-if(h)$("co").innerHTML=h}
+const LG={"esp.1":"La Liga","eng.1":"Premier League","ita.1":"Serie A","ger.1":"Bundesliga","fra.1":"Ligue 1","col.1":"Liga BetPlay","arg.1":"Liga Argentina","bra.1":"Brasileirão","mex.1":"Liga MX","usa.1":"MLS","por.1":"Liga Portugal","ned.1":"Eredivisie","eng.2":"Championship","esp.2":"La Liga 2","ita.2":"Serie B","ger.2":"2. Bundesliga","fra.2":"Ligue 2","uefa.champions":"Champions","uefa.europa":"Europa League","conmebol.libertadores":"Libertadores","conmebol.sudamericana":"Sudamericana"};
+let M=[],O=[],cur="Todas";
+const ymd=d=>d.toISOString().slice(0,10).replace(/-/g,""),num=x=>Number(String(x).replace("+","")),dec=l=>l>0?1+l/100:1+100/-l;
+const nrm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\b(fc|cf|club|de|the|afc|sc)\b/g,"").replace(/[^a-z0-9]/g,"");
+const probs=o=>{const t=o.map(x=>1/x),s=t.reduce((a,b)=>a+b);return t.map(x=>x/s*100)};
+const fmt=t=>t.toLocaleString("es-CO",{weekday:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+async function load(code){const d=Date.now(),r=await fetch(`${API}${code}/scoreboard?limit=100&dates=${ymd(new Date(d-864e5))}-${ymd(new Date(d+2*864e5))}`);if(!r.ok)throw 0;
+return((await r.json()).events||[]).map(e=>{const c=e.competitions[0],h=c.competitors.find(x=>x.homeAway=="home"),w=c.competitors.find(x=>x.homeAway=="away"),od=(c.odds||[])[0],bk=[];
+if(od&&od.homeTeamOdds&&od.awayTeamOdds&&od.drawOdds){const q=[od.homeTeamOdds.moneyLine,od.drawOdds.moneyLine,od.awayTeamOdds.moneyLine].map(num);if(q.every(Number.isFinite))bk.push({n:(od.provider&&od.provider.name)||"ESPN",o:q.map(dec)})}
+return{lg:LG[code],h:h.team.displayName,a:w.team.displayName,hs:h.score,as:w.score,st:e.status.type.state,det:e.status.type.shortDetail,t:new Date(e.date),bk}})}
+function enrich(){M.forEach(m=>{const o=O.find(x=>{const a=nrm(x.home),b=nrm(x.away),h=nrm(m.h),w=nrm(m.a);return(a.includes(h)||h.includes(a))&&(b.includes(w)||w.includes(b))});
+if(o)m.bk=[...m.bk,...o.books];if(!m.bk.length)return;const P=m.bk.map(b=>probs(b.o));
+m.p=[0,1,2].map(i=>+(P.reduce((s,x)=>s+x[i],0)/P.length).toFixed(1));m.best=[0,1,2].map(i=>Math.max(...m.bk.map(b=>b.o[i])));
+const ev=[0,1,2].map(i=>m.p[i]/100*m.best[i]-1),i=ev.indexOf(Math.max(...ev));m.v={i,ev:ev[i]}})}
+function card(m,i){const sc=m.st!="pre"?`<span class="sc">${m.hs} – ${m.as}</span>`:`<span class="vs">vs</span>`,
+st=m.st=="in"?`<span class="live" style="color:var(--turf)"><i style="background:var(--turf)"></i>${m.det}</span>`:`<span>${m.st=="post"?"Final":fmt(m.t)}</span>`,
+p=m.p?bar(...m.p)+`<div class="pr"><span>${m.p[0]}%</span><span>Empate ${m.p[1]}%</span><span>${m.p[2]}%</span></div>`:`<p class="note" style="margin:8px 0 0">Sin cuotas todavía.</p>`,
+v=m.v&&m.st!="post"?`<span class="pill ${m.v.ev>.03?"hi":""}">${m.v.ev>.03?"Mayor valor: "+["Local","Empate","Visitante"][m.v.i]+" +"+(m.v.ev*100).toFixed(1)+"%":"Sin ventaja clara"}</span>`:"",
+b=m.best?`<div class="pr"><span>Mejor cuota</span><span>${["L","E","V"].map((x,j)=>x+" "+m.best[j].toFixed(2)).join(" · ")}</span></div>`:"";
+return`<div class="m"><div class="mh"><span>${m.lg} · ${st}</span>${v}</div><div class="row"><div class="tm">${crest(m.h)}<span>${m.h}</span></div>${sc}<div class="tm r">${crest(m.a)}<span>${m.a}</span></div></div>${p}${b}<button class="ghost" data-i="${M.indexOf(m)}">Ver cuotas por casa</button></div>`}
+function hero(){const m=M.find(x=>x.st=="in"&&x.p)||M.filter(x=>x.st=="pre"&&x.p).sort((a,b)=>a.t-b.t)[0],e=$("hero");if(!m){e.hidden=true;return}e.hidden=false;const[p1,px,p2]=m.p;
+e.innerHTML=`<div class="meta"><span class="live"><i></i>${m.st=="in"?"En vivo":"Destacado"}</span><span>${m.lg}</span></div><div class="face"><div>${crest(m.h)}<div class="t">${m.h}</div></div><div class="ring">${ring(p1,px,p2)}<div class="c"><span class="num">${Math.round(p1)}%</span><small>local</small></div></div><div>${crest(m.a)}<div class="t">${m.a}</div></div></div><div class="legend"><span><b>${p1}%</b> local</span><span><b>${px}%</b> empate</span><span><b>${p2}%</b> visitante</span></div><button class="cta" id="hb">Ver cuotas por casa</button>`;$("hb").onclick=()=>openM(m)}
+function paint(){const ls=["Todas",...new Set(M.map(m=>m.lg))];if(!ls.includes(cur))cur="Todas";
+$("lg").innerHTML=ls.map(k=>`<button class="chip" aria-pressed="${k==cur}" data-l="${k}">${k}</button>`).join("");$("lg").querySelectorAll("button").forEach(b=>b.onclick=()=>{cur=b.dataset.l;paint()});
+const f=M.filter(m=>cur=="Todas"||m.lg==cur),L=(a,t)=>a.length?a.map(card).join(""):`<p class="note">${t}</p>`;
+$("lv").innerHTML=f.filter(m=>m.st=="in").map(card).join("");
+$("next").innerHTML=L(f.filter(m=>m.st=="pre").sort((a,b)=>a.t-b.t),"No hay partidos próximos en esta liga.");
+$("last").innerHTML=L(f.filter(m=>m.st=="post").sort((a,b)=>b.t-a.t).slice(0,20),"Sin resultados recientes.");
+document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>openM(M[+b.dataset.i]));hero();
+const up=M.filter(m=>m.st=="pre"&&m.p);$("cm").innerHTML=up.map(m=>`<option value="${M.indexOf(m)}">${m.h} vs ${m.a}</option>`).join("");}
+function openM(m){show(`<h2>${m.h} vs ${m.a}</h2><p class="note">${m.lg} · ${m.st=="pre"?fmt(m.t):m.hs+" – "+m.as+" · "+m.det}</p>${m.bk.length?`<div class="card"><table style="width:100%;border-collapse:collapse"><tr><th align="left">Casa</th><th>L</th><th>E</th><th>V</th></tr>${m.bk.map(b=>`<tr><td>${b.n}</td>${b.o.map(x=>`<td align="center">${x.toFixed(2)}</td>`).join("")}</tr>`).join("")}</table></div><p class="note">Probabilidad = promedio de las casas sin margen. "Mayor valor" compara la mejor cuota contra ese promedio: es una ventaja estimada, no un acierto asegurado.</p>`:`<p class="note">Sin cuotas disponibles para este partido.</p>`}`)}
+function cmp(){const m=M[+$("cm").value];if(!m||!m.p)return;const o=[0,1,2].map(i=>parseFloat($("q"+i).value)),nm=["Local","Empate","Visitante"];
+const h=o.map((q,i)=>{if(!(q>1))return"";const e=m.p[i]/100*q-1;return`<div class="o"><span>${nm[i]} · prob. ${m.p[i]}%</span><span class="${e>.05?"pos":"neg"}">${e>.05?"Ventaja":"Sin ventaja"} ${(e*100).toFixed(1)}%</span></div>`}).join("");if(h)$("co").innerHTML=h}
 ["cm","q0","q1","q2"].forEach(i=>$(i).oninput=cmp);
 /* banca */
 const cop=new Intl.NumberFormat("es-CO",{style:"currency",currency:"COP",maximumFractionDigits:0});
@@ -201,15 +207,15 @@ const p=await Notification.requestPermission();if(p!="granted"){t.textContent="P
 new Notification("Final · Atlético 1–2 Barcelona",{body:"La Liga · aviso de prueba",icon:"icon-192.png"});t.textContent="Aviso enviado."};
 /* navegación */
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===b));document.querySelectorAll(".v").forEach(v=>v.hidden=v.id!="v"+b.dataset.t);scrollTo(0,0)});
-/* datos en vivo (ESPN, no oficial) */
-const API="https://site.api.espn.com/apis/site/v2/sports/soccer/";
-$("rv").onclick=async()=>{const b=$("rv");b.disabled=true;b.textContent="…";
-try{const out=[];for(const c of["esp.1","eng.1"]){const r=await fetch(`${API}${c}/scoreboard`);if(!r.ok)throw 0;const j=await r.json();(j.events||[]).forEach(e=>{if(e.status.type.state=="in"){const t=e.competitions[0].competitors;out.push(`<div class="m"><div class="mh"><span class="live" style="color:var(--turf)"><i style="background:var(--turf)"></i>${e.status.type.shortDetail}</span></div><div class="row"><div class="tm"><span>${t[0].team.displayName}</span></div><span class="sc">${t[0].score} – ${t[1].score}</span><div class="tm r"><span>${t[1].team.displayName}</span></div></div></div>`)}})}
-$("lv").innerHTML=out.join("");$("sd").className="dot";$("s1").textContent="Actualizado "+new Date().toLocaleTimeString("es-CO",{hour:"2-digit",minute:"2-digit"});$("s2").textContent=out.length?"ESPN · partidos en vivo arriba":"ESPN · sin partidos en vivo ahora"}
-catch(e){$("sd").className="dot w";$("s1").textContent="Sin conexión con la fuente en vivo";$("s2").textContent="Mostrando la foto del 13 nov 2026 (SportRadar)"}
-b.disabled=false;b.textContent="Actualizar"};
-setInterval(()=>{if(!document.hidden&&!$("ov").hidden==false)$("rv").click()},60000);
-hero();draw();bk();
+async function go(){try{const r=await Promise.allSettled(Object.keys(LG).map(load)),ok=r.filter(x=>x.status=="fulfilled");if(!ok.length)throw 0;
+M=ok.flatMap(x=>x.value);try{O=(await(await fetch("data/odds.json?"+Math.floor(Date.now()/6e5),{cache:"no-store"})).json()).events||[]}catch(e){}
+enrich();paint();const bs=new Set(M.flatMap(m=>m.bk.map(b=>b.n))).size;
+$("sd").className="dot";$("s1").textContent="En vivo · "+new Date().toLocaleTimeString("es-CO",{hour:"2-digit",minute:"2-digit"});
+$("s2").textContent=`${M.length} partidos · ${new Set(M.map(m=>m.lg)).size} ligas · ${bs} casas de apuestas · se actualiza solo`}
+catch(e){$("sd").className="dot w";$("s1").textContent="Sin conexión con la fuente en vivo";$("s2").textContent="Reintentando automáticamente…"}}
+setInterval(()=>{if(!document.hidden)go()},45000);
+["visibilitychange","online","focus"].forEach(v=>addEventListener(v,()=>{if(!document.hidden)go()}));
+go();bk();
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script><script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
