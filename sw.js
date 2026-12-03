@@ -1,12 +1,18 @@
-const C="linea-justa-v6",F=["./","index.html","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png"];
-try{importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js","https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
-firebase.initializeApp({apiKey:"AIzaSyC-YfADYR0k0l7xMDjHJGHnwOvB6CrZhg8",authDomain:"linea-justa-53ce9.firebaseapp.com",projectId:"linea-justa-53ce9",storageBucket:"linea-justa-53ce9.firebasestorage.app",messagingSenderId:"233050529312",appId:"1:233050529312:web:f9483bb03470dbcbada645"});
-firebase.messaging().onBackgroundMessage(p=>{const d=p.data||{};return self.registration.showNotification(d.title||"Línea Justa",{body:d.body||"",icon:"icon-192.png",badge:"icon-192.png",tag:d.tag})})}catch(e){}
-// Si un archivo falta, la instalación NO se rompe (antes un solo 404 dejaba la app sin avisos).
-self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.allSettled(F.map(u=>c.add(u)))))});
-self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
-self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;const u=new URL(r.url);if(u.origin!==location.origin)return;
-// Datos del servidor (cuotas diarias): siempre de la red; el caché solo si no hay internet.
-if(u.pathname.includes("/data/")){e.respondWith(fetch(r).catch(()=>caches.match(r,{ignoreSearch:true})));return}
-e.respondWith(fetch(r).then(x=>{if(x&&x.ok){const c=x.clone();caches.open(C).then(ch=>ch.put(r,c))}return x}).catch(()=>caches.match(r).then(h=>h||caches.match("index.html"))))});
-self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(l=>{for(const c of l){if("focus"in c)return c.focus()}return clients.openWindow("./")}))});
+/* Sube el número de V cuando publiques una versión nueva.
+   La app descarga la versión nueva sola cuando hay internet y avisa al cliente para que la acepte con un toque. */
+const V='cartera-v29';
+const REQ=["./","index.html"];
+const OPT=["manifest.webmanifest","favicon.ico","icon-32.png","icon-48.png","icon-192.png","icon-512.png","icon-maskable-192.png","icon-maskable-512.png","apple-touch-icon.png","icon-144.png","icon-256.png","icon-monochrome-512.png","icon-72.png","icon-96.png","icon-128.png","icon-384.png","icon-1024.png"];
+const get=u=>fetch(new Request(u,{cache:'reload'}));
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(async c=>{
+  await Promise.all(REQ.map(async u=>{const r=await get(u);if(!r.ok)throw new Error('No se pudo descargar '+u);await c.put(u,r)}));
+  await Promise.all(OPT.map(u=>get(u).then(r=>r.ok?c.put(u,r):null).catch(()=>null)))}))});
+self.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting()});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET'||new URL(q.url).origin!==location.origin)return;
+  if(new URL(q.url).pathname.endsWith('/estado.json')){e.respondWith(fetch(q,{cache:'no-store'}).catch(()=>new Response('{}',{status:503})));return}
+  e.respondWith(caches.open(V).then(async c=>{const hit=await c.match(q,{ignoreSearch:true});if(hit)return hit;
+    try{const r=await fetch(q);if(r&&r.status===200)c.put(q,r.clone());return r}
+    catch(err){if(q.mode==='navigate'){const i=await c.match('index.html');if(i)return i}throw err}}))});
+
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{for(const c of l){if('focus'in c)return c.focus()}return self.clients.openWindow('./')}))});
