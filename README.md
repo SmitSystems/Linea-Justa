@@ -1,113 +1,54 @@
-# Préstamos y Cobros
+# Línea Justa v5.1
 
-Aplicación web para controlar una cartera de préstamos: clientes, intereses, cuotas, pagos, capital disponible y recordatorios. Funciona sin servidor: todo se guarda en el navegador del dispositivo.
+App de análisis deportivo (instalable). Muestra partidos, probabilidades, resultados y cuotas de muchas casas. **No es una casa de apuestas** y no garantiza aciertos.
 
-## Funciones
+## Qué lleva esta carpeta (sube TODO, incluidas las carpetas ocultas)
+| Archivo / carpeta | Para qué sirve |
+|---|---|
+| `index.html`, `manifest.webmanifest`, `sw.js`, `icon-*.png`, `icon.svg` | La app |
+| `firestore.rules` | Reglas de seguridad (se pegan en la consola de Firebase) |
+| `.github/workflows/datos.yml` | Descarga las cuotas **todos los días a las 5:05 a. m. (Colombia)** |
+| `.github/workflows/avisos.yml` | Revisa los partidos cada 5 minutos y envía los avisos |
+| `scripts/` | Código que usan los dos procesos anteriores |
+| `data/odds.json` | Cuotas del día (lo escribe `datos.yml`) |
+| `package.json` | Dependencias de los avisos |
+| `.nojekyll` | Hace que GitHub Pages publique más rápido |
 
-- Clientes con notas y observaciones, búsqueda y edición. Al guardar un cliente nuevo la app ofrece crear su préstamo, y cada cliente tiene el atajo «Crear préstamo».
-- Cada préstamo es independiente: se elige el cliente de forma explícita (sin cliente preseleccionado por defecto), lleva su propio código (P-001, P-002…), sus cuotas y sus pagos, y se confirma antes de crearlo.
-- Préstamos con interés simple o sobre saldo, mora, observaciones y filtros por estado.
-- Cuotas en verde cuando se pagan, estado "Abonó" en pagos parciales y "Finalizado" al saldar la deuda.
-- Capital: aportes, retiros, dinero disponible para prestar, capital en la calle y ganancias.
-- Aviso un día antes del cobro (notificación del navegador) y botón de WhatsApp para avisar al cliente, con mensaje opcional por préstamo.
-- Avisos gratis en todos tus dispositivos (Ajustes > «Avisos en todos tus dispositivos»): con la app gratuita ntfy llegan al celular, tablet y computador aunque la app esté cerrada. Se crea un código privado, se programan los avisos de los próximos 3 días en ntfy.sh y se renuevan cada vez que se abre la app o cambian los datos. Por defecto no incluyen nombres ni valores; hora configurable, aviso de prueba y cambio de código.
-- Al crear un préstamo aparece su aprobación: valor aprobado, número de cuotas y todas las fechas de pago, como imagen para compartir (también desde «Ver aprobación» en el préstamo).
-- Pago en un toque: la próxima cuota aparece ya lista con su valor y el botón «Pagar»; también «Pagar todo el saldo». El pago manual o abono queda en «Otro valor o abono».
-- «Pagar solo intereses»: si el cliente no puede pagar la cuota completa, abona solo el interés de la cuota (valor editable). No baja capital ni saldo, cuenta como ganancia, aplaza un período esa cuota y las siguientes (no queda en mora) y genera su recibo. Se deshace eliminando ese pago.
-- Recibo de pago como imagen para compartir (cuotas pagadas y pendientes, saldo y próximo pago), con opción de deshacer el pago recién hecho y de imprimir el recibo clásico.
-- Colores de estado: cuota pagada en verde, cuota atrasada en rojo con alerta en el Panel.
-- Varios préstamos por cliente, cada uno independiente (código P-001, P-002…): el formulario avisa si el cliente ya tiene otros y se salta de uno a otro desde el cliente o desde el préstamo.
-- Recibo por WhatsApp (imagen y texto) con el estado de todos los préstamos del cliente; al terminar de pagar uno avisa que quedó finalizado y cuáles siguen vigentes.
-- Botón de llamada (y WhatsApp) junto a cada cliente, préstamo y aviso.
-- Botones con volumen, relieve y destello de color sutil en los bordes; en Ajustes > Apariencia se elige entre 8 estilos (Ópalo, Aurora, Oro champán, Zafiro, Cuarzo rosa, Ámbar, Plata, Sin color) y la intensidad (sutil, media, apagado). 6 gamas de color principal (verde, azul, violeta, rosa, naranja y dorado).
-- Perfil con nombre y foto con encuadre circular; aparece en el menú y en los recibos.
-- Botón de sol/luna en la cabecera para cambiar entre tema claro y oscuro.
-- Diseño tipo dashboard: menú lateral con iconos en el computador y barra inferior en el celular. Tema claro con fondo blanco y tema oscuro casi negro.
-- Recibos imprimibles, reportes, exportar e importar respaldo (.json): al importar se elige «Fusionar» (agrega lo que falta) o «Reemplazar todo».
-- Cada cuota del cronograma tiene su botón «Pagar» (si hay cuotas anteriores pendientes, se pagan también).
-- Reportes > «Estado de clientes»: filtros Al día, Por finalizar, Finalizados y En mora; «Recibo» envía por WhatsApp el estado de cuenta (o paz y salvo) como imagen o texto, las veces que quieras; «Nuevo crédito» abre el formulario con el cliente elegido. «🎁 Ofrecer crédito» abre un mensaje cordial editable (con valor disponible opcional) para enviar por WhatsApp como texto o imagen; la app anota la fecha y las veces que se envió. El Panel avisa de los clientes por terminar (faltan N cuotas, ajustable en Reportes) o finalizados en los últimos 30 días para ofrecerles un nuevo crédito.
-- Copias internas: una automática al día (las últimas 5) más una antes de importar, restaurar, borrar o actualizar; se restauran desde Ajustes o Reportes.
-- Huella / Face ID con «Mantener la huella siempre activa» y «Reasignar huella» (Ajustes). Requiere abrir la app desde https.
-- Aviso de actualización con la casilla «Notificaciones pendientes por aplicar» y botones Aceptar / Soporte.
-- Interruptor remoto `estado.json` (ver abajo).
-- Contraseña con código de recuperación de 4 a 6 dígitos.
-- Temas claro, oscuro o automático, con varios colores y fondos.
+> **Importante:** `.github` y `.nojekyll` empiezan con punto y muchos sistemas los ocultan. Si al subir no aparecen, crea los dos workflows a mano en GitHub: *Add file > Create new file*, escribe `.github/workflows/datos.yml` como nombre (al teclear la `/` se crea la carpeta) y pega el contenido. Repite con `avisos.yml`.
 
-## Cómo usarla
+## Puesta en marcha
+1. Crea un repositorio **propio para esta app** (no lo mezcles con otra) y sube todo a la raíz. Los archivos deben llamarse exactamente `index.html`, `icon-192.png`, `icon-512.png`, sin `_1`.
+2. Settings > Pages > Deploy from a branch > `main` / root.
+3. Firebase > Firestore Database > Reglas: pega `firestore.rules` y publica.
+4. GitHub > Settings > Secrets and variables > Actions > New repository secret:
+   - `FIREBASE_SERVICE_ACCOUNT`: contenido completo del `.json` de la cuenta de servicio. Nunca lo subas al repositorio.
+   - `ODDS_API_KEY`: clave gratuita de the-odds-api.com.
+5. GitHub > Actions > ejecuta a mano **datos** y **avisos** (Run workflow). Deben terminar en verde.
+6. Abre la app > pestaña Avisos > «Activar avisos con la app cerrada».
 
-1. Abre `index.html` en el navegador, o publícala con GitHub Pages: Settings > Pages > Deploy from a branch > `main` / `root`.
-2. Desde el móvil puedes instalarla con "Agregar a pantalla de inicio".
+## Cómo comprobar que todo funciona
+- En la app, la línea de estado de Partidos debe decir «Actualizado · hora» y, al final, «cuotas del servidor: fecha». Si dice «sin cuotas diarias del servidor», falta correr **datos** o el secreto `ODDS_API_KEY`.
+- En GitHub > Actions, **datos** debe verse con una ejecución diaria a las 5:05 a. m. y un commit «cuotas del día».
+- Si un proceso falla, el registro dice por qué en español (por ejemplo, «Falta el secreto ODDS_API_KEY»).
 
-## Estructura
+## Qué se corrigió en v5.1
+- **Error «Sin conexión con la fuente» con listas vacías:** todo el proceso de carga estaba dentro de un solo `try`. Cualquier fallo (ESPN, o un `data/odds.json` con forma inesperada, o un error al dibujar) mostraba el mismo mensaje falso y dejaba la pantalla vacía. Ahora cada etapa está aislada: las cuotas del servidor se validan y, si fallan, los partidos se muestran igual.
+- **Mensajes reales:** la línea de estado dice qué pasó («ESPN no respondió · 38 ligas con error (motivo)», «Sin internet», «Error al mostrar los datos»).
+- **ESPN más tolerante:** máximo 6 peticiones a la vez (antes 38 juntas con un límite de 9 s), un reintento, y si rechaza el rango de fechas se pide el marcador de hoy sin parámetros. Acepta los dos formatos de cuotas de ESPN.
+- **Datos guardados:** si no hay conexión al abrir, se muestran los últimos datos con su hora.
+- **Faltaban archivos:** se incluyen `.github/workflows/datos.yml`, `.github/workflows/avisos.yml`, `scripts/fetch-odds.mjs`, `scripts/avisos.mjs`, `data/odds.json` y `.nojekyll` (con el punto).
+- **Aviso de prueba:** ahora usa el service worker (en Android `new Notification` falla).
+- **Aplazados:** aparecen como «Aplazado» en próximos partidos.
+- **Caché:** el service worker sube a v6 para que todos reciban la versión nueva.
 
-**Todos los archivos van sueltos en la raíz del repositorio, sin carpetas.** Es importante que `index.html`, `manifest.webmanifest`, `sw.js`, `favicon.ico` y todos los `icon-*.png` estén juntos; si falta alguno, el navegador no deja instalar la app.
+## Límites
+- GitHub puede retrasar los procesos programados y los pausa tras 60 días sin actividad en el repositorio.
+- Fuente de partidos: API pública de ESPN (no oficial). Cuotas de muchas casas: The Odds API (regiones disponibles según su plan); «todas las casas del mundo» no existe en ninguna API.
+- «Mayor valor» es una ventaja estimada, no un acierto asegurado.
+- iPhone: la app debe estar instalada en la pantalla de inicio (iOS 16.4 o superior).
 
-```
-index.html              La app completa (HTML, CSS y JS)
-manifest.webmanifest    Datos para instalarla como app
-sw.js                   Funcionamiento sin conexión y actualizaciones con aviso
-favicon.ico             Icono de la pestaña
-estado.json             Interruptor remoto (activa: true / false)
-icon-*.png              Icono «Esmeralda neón» (32 a 2048 px, PNG transparente), maskable, monocromo y apple-touch
-screenshot-*.png        Capturas para el diálogo de instalación
-```
+## Escudos
+Diseños propios con los colores de cada club, no los oficiales.
 
-## Actualizaciones futuras
-
-- Los datos se guardan con una versión de esquema (`VER`) y una función `migrate()` que completa lo que falte. Para agregar campos nuevos, añade una migración en `MIG` y sube `VER`; los datos de los usuarios no se pierden.
-- La clave de almacenamiento (`prestamos_v1`) no cambia entre versiones.
-- Al publicar una versión nueva, cambia el valor de `V` en `sw.js` (y `APPV` en `index.html`). Cuando el cliente abre la app con internet, la versión nueva se descarga sola y aparece el aviso «Hay una mejora lista»; se aplica al tocar «Actualizar». Hasta entonces sigue funcionando la versión anterior. También hay un botón «Buscar actualización» en Ajustes.
-- Las novedades de cada versión se escriben en `NEWS` (index.html) y se muestran una sola vez.
-- Haz siempre un respaldo desde Reportes antes de reemplazar archivos.
-
-## Historial
-
-- 3.6: corrige que los préstamos nuevos quedaran asignados al primer cliente de la lista (el selector del formulario lo preseleccionaba). Se añade código por préstamo y migración de datos (`VER` 4); los datos existentes se conservan.
-
-- 3.7: aprobación del préstamo con cuotas y fechas de pago; pago en un toque; recibos y aprobación como imagen para compartir; actualizaciones con aviso de aceptación; la fecha de «hoy» ahora usa la hora local (antes usaba UTC); plural correcto de la frecuencia («mensuales»). No cambia el esquema de datos (`VER` 4): los datos existentes se conservan.
-
-- 3.8: se reponen las mejoras que se perdieron con la actualización: botón «Pagar» por cuota (con columna Mora), copias internas y restauración, importar con fusión, huella / Face ID, interruptor remoto `estado.json` y casilla «Notificaciones pendientes por aplicar» con Aceptar / Soporte. No cambia el esquema de datos (`VER` 4).
-
-- 3.14: Reportes > «Estado de clientes» (Al día / Por finalizar / Finalizados / En mora), recibo de estado de cuenta y paz y salvo por WhatsApp, atajo «Nuevo crédito», aviso en el Panel de clientes para ofrecer nuevo crédito y tarjeta «Clientes al día». Los estados se calculan con los datos existentes; solo se guarda el ajuste `cfg.finN` (cuotas para «por finalizar»). No cambia el esquema de datos (`VER` 4).
-
-- 3.15: botón «🎁 Ofrecer crédito» en Panel y Reportes para clientes finalizados, por finalizar o al día: mensaje cordial editable, valor disponible opcional (sugiere el último préstamo), imagen «Crédito disponible» para compartir y registro de la última oferta enviada (`oferta`, `nOf` en el cliente, campos opcionales). No cambia el esquema de datos (`VER` 4): los datos existentes se conservan.
-
-- 3.16: botón «Pagar solo intereses» (pago con `tipo:'int'`, campo opcional): aplaza la cuota pendiente y las siguientes un período por cada pago, sin tocar capital ni saldo; suma a ganancias y capital recibido; recibo «Abono a intereses · cuota aplazada al…»; aviso desde 3 aplazamientos; no cobra la mora ya generada. No cambia el esquema de datos (`VER` 4): los datos y copias existentes se conservan.
-
-- 3.17: la aprobación del préstamo (imagen y mensaje de WhatsApp) ya no muestra el interés ni el «Total a pagar»; el cliente solo ve valor aprobado, cuotas, valor de cada cuota y fechas de pago. **No volver a agregar esas filas en `approval()`.** El resumen interno del préstamo no cambia. No cambia el esquema de datos (`VER` 4).
-
-- 3.18: nuevo diseño tipo dashboard: menú lateral con iconos en escritorio y barra inferior en el móvil; tema claro con fondo blanco y tema oscuro casi negro (`--bg`, `--soft`, `--card`, `--line`). Solo cambia el aspecto (HTML/CSS y la función `nav()`); no se toca la lógica ni los datos. No cambia el esquema de datos (`VER` 4): los datos existentes se conservan.
-
-- 3.19: icono dorado «Cristal negro» (todos los tamaños, maskable, monocromo Android, apple-touch y favicon.ico); varios préstamos independientes por cliente (aviso en el formulario y chips para saltar entre ellos); recibo por WhatsApp con el estado de todos los préstamos y aviso de préstamo finalizado / vigentes (`loanLines()`); botón de llamada (`callA()`) en clientes, préstamos y avisos; botones con relieve y destello y sexta gama de color «dorado»; perfil con nombre (`S.biz`) y foto (`S.profile.foto`, campo opcional) con encuadre circular. No cambia el esquema de datos (`VER` 4): los datos y copias existentes se conservan.
-
-- 3.20: botones con más volumen y borde con destello de color sutil, con selector de 8 estilos e intensidad en Ajustes > Apariencia (`cfg.bs`, `cfg.bi`, campos opcionales con valor por defecto); los botones redondos de llamada y WhatsApp usan el mismo relieve; el botón de llamada (`callA()`, enlace `tel:`) abre la app de teléfono del dispositivo y `telNum()` ya no antepone +57 a números cortos. No cambia el esquema de datos (`VER` 4): los datos y copias existentes se conservan. `sw.js` pasa a `cartera-v25`.
-
-- 3.21: relieve 3D en el resto de botones: menú lateral y barra inferior (el activo se ve hundido), chips de préstamos (`.lch`), selector de color (`.swb`, esfera con brillo), botón de tema (`.tgl`), perfil (`.sbp`, `.avi`), cerrar de avisos (`.x`) y «Otro valor o abono». Hunden al tocarse, tienen modo oscuro y reutilizan `--edge`, `--ro` y la intensidad de Ajustes > Apariencia (`data-bi`); respetan `prefers-reduced-motion`. Solo cambia el CSS (bloque «v3.21» al final de `<style>`). No cambia el esquema de datos (`VER` 4). `sw.js` pasa a `cartera-v26`.
-
-- 3.22: nuevo icono «Alto relieve» dorado sobre cristal negro, completo y sin recortes (el dibujo queda dentro de la zona segura para Android adaptable). Se regeneran todos los `icon-*.png` (32 a 2048 px), maskable 192/512 (a sangre completa), monocromo 512 limpio, `apple-touch-icon.png` 180 y `favicon.ico` (16 a 256), y se actualiza la constante `IC` de `index.html`. Se sube `?v=13` y `sw.js` pasa a `cartera-v27`. No cambia el esquema de datos (`VER` 4).
-
-- 3.23: las tarjetas del Panel (indicadores y bloques de cobros) usan el mismo volumen y luminosidad que los botones: relieve 3D, borde con destello de color (`--edge`) y brillo suave en los indicadores, con modo oscuro, `data-bi` y `prefers-reduced-motion`. El Panel se envuelve en `.pn`; solo cambia el CSS (bloque «v3.23») y esa envoltura. No cambia el esquema de datos (`VER` 4). `sw.js` pasa a `cartera-v28`.
-
-- 3.24: nuevo icono «Esmeralda neón» (tarjeta, ondas, flecha y barras en verde sobre cristal negro) en la app, el menú, los recibos, el escritorio, Android (adaptable y monocromo limpio), iPhone y `favicon.ico`; el dibujo queda completo y dentro de la zona segura. **Avisos gratis en todos los dispositivos** con ntfy.sh: `ntfCard()`, `ntfPlan()`, `ntfSync()`, `ntfSend()`, `ntfDel()` en `index.html`; ajuste opcional `cfg.ntf` (`on`, `topic`, `hour`, `names`, `sch`). Cada aviso usa un `sequence_id` por día (`cAAAAMMDD`) y se cancela o reemplaza si los pagos cambian. `sw.js` suma `notificationclick` y pasa a `cartera-v29`; `?v=14`. No cambia el esquema de datos (`VER` 4).
-
-## Interruptor remoto (estado.json)
-
-`estado.json` va en la raíz junto a `index.html`. Para bloquear la app: `{"activa": false, "mensaje": "Texto que verá el usuario"}`. Para reactivarla: `{"activa": true}`. Se consulta al abrir, al volver a la app y cada 5 minutos. Si el archivo no existe o no se puede leer, la app sigue funcionando. Aun bloqueada, el usuario puede exportar su respaldo. `sw.js` nunca guarda este archivo en caché.
-
-## Notas
-
-- La contraseña protege el acceso en el dispositivo; no cifra los datos ni los respaldos.
-- Los avisos locales del navegador se muestran mientras la app está abierta o instalada. Para recibirlos con la app cerrada y en todos los dispositivos se usa ntfy (ver arriba); ntfy.sh limita el envío programado a 3 días, por eso conviene abrir la app al menos cada 3 días. Los avisos pasan por el servidor público ntfy.sh: el código es secreto y, por defecto, el texto no incluye nombres ni valores. Se puede usar un servidor ntfy propio cambiando `NTF_HOST`.
-- Verifica que la tasa de interés no supere el límite legal (usura) vigente en tu país.
-
-## Instalar como app (computador, Android, iPhone)
-
-La instalación solo funciona abriendo la dirección https publicada en GitHub Pages; si abres `index.html` desde el disco no se puede instalar. Los navegadores no permiten instalar sin que la persona toque un botón, por eso la app muestra un aviso "Instalar" con un toque.
-
-- Computador (Chrome o Edge): botón "Instalar" del aviso, icono de instalar en la barra de direcciones, o menú > Instalar "Préstamos y Cobros".
-- Android: botón "Instalar" del aviso, o menú > Instalar app.
-- iPhone: Compartir > Agregar a pantalla de inicio.
-- En Ajustes > "Diagnóstico de instalación" ves qué falta si no deja instalar.
-- Si ya la tenías instalada con otro icono, desinstálala y vuelve a instalarla.
-
-Icono maestro: `icon-2048.png` (PNG transparente). Para cambiar el logo, reemplaza los `icon-*.png`, el icono incrustado en `index.html` (constante `IC`) y sube el número `v` (ahora `?v=14`) en `manifest.webmanifest` e `index.html`, y el valor de `V` en `sw.js`.
+## Juego responsable
+Solo mayores de 18. Apuesta únicamente dinero que puedas perder.
